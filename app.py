@@ -201,7 +201,10 @@ def wa_webhook():
  secret=os.getenv('WA_APP_SECRET'); number=os.getenv('WA_PHONE_NUMBER_ID')
  if not secret or not number: abort(503)
  raw=request.get_data(); expected='sha256='+hmac.new(secret.encode(),raw,hashlib.sha256).hexdigest()
- if not secrets.compare_digest(request.headers.get('X-Hub-Signature-256',''),expected): abort(403)
+ signature=request.headers.get('X-Hub-Signature-256','')
+ if not secrets.compare_digest(signature,expected):
+  app.logger.warning("WhatsApp: assinatura %s", "invalida" if signature else "ausente")
+  abort(403)
  data=request.get_json(silent=True) or {}
  if data.get('object')!='whatsapp_business_account': return 'OK'
  with db() as c:
